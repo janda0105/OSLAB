@@ -1,0 +1,403 @@
+7. Banker's Algorithm (Deadlock Avoidance)
+
+#include <stdio.h>
+
+int main() {
+    int n = 5, m = 3; // processes, resources
+    
+    int alloc[5][3] = {
+        {0,1,0}, {2,0,0}, {3,0,2}, {2,1,1}, {0,0,2}
+    };
+    
+    int max[5][3] = {
+        {7,5,3}, {3,2,2}, {9,0,2}, {2,2,2}, {4,3,3}
+    };
+    
+    int avail[3] = {3,3,2};
+    int need[5][3], finish[5] = {0}, safeSeq[5];
+
+    // Calculate Need
+    for(int i=0;i<n;i++)
+        for(int j=0;j<m;j++)
+            need[i][j] = max[i][j] - alloc[i][j];
+
+    int count = 0;
+    while(count < n) {
+        int found = 0;
+        for(int i=0;i<n;i++) {
+            if(!finish[i]) {
+                int j;
+                for(j=0;j<m;j++)
+                    if(need[i][j] > avail[j])
+                        break;
+
+                if(j == m) {
+                    for(int k=0;k<m;k++)
+                        avail[k] += alloc[i][k];
+
+                    safeSeq[count++] = i;
+                    finish[i] = 1;
+                    found = 1;
+                }
+            }
+        }
+        if(!found) {
+            printf("System is NOT safe\n");
+            return 0;
+        }
+    }
+
+    printf("Safe sequence: ");
+    for(int i=0;i<n;i++)
+        printf("P%d ", safeSeq[i]);
+
+    return 0;
+}
+
+
+8. Deadlock Detection Algorithm
+
+#include <stdio.h>
+
+int main() {
+    int n = 5, m = 3;
+
+    int alloc[5][3] = {
+        {0,1,0},{2,0,0},{3,0,3},{2,1,1},{0,0,2}
+    };
+
+    int request[5][3] = {
+        {0,0,0},{2,0,2},{0,0,0},{1,0,0},{0,0,2}
+    };
+
+    int avail[3] = {0,0,0};
+    int finish[5] = {0};
+
+    for(int i=0;i<n;i++) {
+        int flag = 0;
+        for(int j=0;j<m;j++)
+            if(alloc[i][j] != 0)
+                flag = 1;
+        finish[i] = (flag == 0);
+    }
+
+    for(int k=0;k<n;k++) {
+        for(int i=0;i<n;i++) {
+            if(!finish[i]) {
+                int j;
+                for(j=0;j<m;j++)
+                    if(request[i][j] > avail[j])
+                        break;
+
+                if(j == m) {
+                    for(int k=0;k<m;k++)
+                        avail[k] += alloc[i][k];
+                    finish[i] = 1;
+                }
+            }
+        }
+    }
+
+    int deadlock = 0;
+    for(int i=0;i<n;i++)
+        if(!finish[i]) {
+            printf("Process P%d is deadlocked\n", i);
+            deadlock = 1;
+        }
+
+    if(!deadlock)
+        printf("No deadlock detected\n");
+
+    return 0;
+}
+
+9. Multithreading using POSIX Threads (pthreads)
+
+#include <stdio.h>
+#include <pthread.h>
+
+void* print_message(void* arg) {
+    char* msg = (char*)arg;
+    printf("%s\n", msg);
+    return NULL;
+}
+
+int main() {
+    pthread_t t1, t2;
+
+    pthread_create(&t1, NULL, print_message, "Thread 1 running");
+    pthread_create(&t2, NULL, print_message, "Thread 2 running");
+
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+
+    return 0;
+}
+
+10. Memory Allocation (First Fit, Best Fit, Worst Fit)
+
+#include <stdio.h>
+
+void firstFit(int blockSize[], int m, int processSize[], int n) {
+    int allocation[n];
+    for(int i=0;i<n;i++) allocation[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        for(int j=0;j<m;j++) {
+            if(blockSize[j] >= processSize[i]) {
+                allocation[i] = j;
+                blockSize[j] -= processSize[i];
+                break;
+            }
+        }
+    }
+
+    printf("\nFirst Fit:\n");
+    for(int i=0;i<n;i++)
+        printf("P%d -> Block %d\n", i, allocation[i]);
+}
+
+void bestFit(int blockSize[], int m, int processSize[], int n) {
+    int allocation[n];
+    for(int i=0;i<n;i++) allocation[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        int best = -1;
+        for(int j=0;j<m;j++) {
+            if(blockSize[j] >= processSize[i]) {
+                if(best == -1 || blockSize[j] < blockSize[best])
+                    best = j;
+            }
+        }
+        if(best != -1) {
+            allocation[i] = best;
+            blockSize[best] -= processSize[i];
+        }
+    }
+
+    printf("\nBest Fit:\n");
+    for(int i=0;i<n;i++)
+        printf("P%d -> Block %d\n", i, allocation[i]);
+}
+
+void worstFit(int blockSize[], int m, int processSize[], int n) {
+    int allocation[n];
+    for(int i=0;i<n;i++) allocation[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        int worst = -1;
+        for(int j=0;j<m;j++) {
+            if(blockSize[j] >= processSize[i]) {
+                if(worst == -1 || blockSize[j] > blockSize[worst])
+                    worst = j;
+            }
+        }
+        if(worst != -1) {
+            allocation[i] = worst;
+            blockSize[worst] -= processSize[i];
+        }
+    }
+
+    printf("\nWorst Fit:\n");
+    for(int i=0;i<n;i++)
+        printf("P%d -> Block %d\n", i, allocation[i]);
+}
+
+int main() {
+    int blockSize[] = {100, 500, 200, 300, 600};
+    int processSize[] = {212, 417, 112, 426};
+    int m = 5, n = 4;
+
+    firstFit(blockSize, m, processSize, n);
+    return 0;
+}
+
+11. Page Replacement Algorithms
+
+(i) FIFO
+
+#include <stdio.h>
+
+int main() {
+    int pages[] = {1,2,3,4,1,2,5,1,2,3,4,5};
+    int n = 12, frames = 3;
+    int frame[3], index = 0, faults = 0;
+
+    for(int i=0;i<frames;i++) frame[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        int found = 0;
+        for(int j=0;j<frames;j++)
+            if(frame[j] == pages[i])
+                found = 1;
+
+        if(!found) {
+            frame[index] = pages[i];
+            index = (index + 1) % frames;
+            faults++;
+        }
+    }
+
+    printf("FIFO Page Faults: %d\n", faults);
+}
+
+(ii) LRU
+
+#include <stdio.h>
+
+int findLRU(int time[], int n) {
+    int min = time[0], pos = 0;
+    for(int i=1;i<n;i++)
+        if(time[i] < min) {
+            min = time[i];
+            pos = i;
+        }
+    return pos;
+}
+
+int main() {
+    int pages[] = {1,2,3,4,1,2,5};
+    int n = 7, frames = 3;
+    int frame[3], time[3], faults = 0, counter = 0;
+
+    for(int i=0;i<frames;i++) frame[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        int found = 0;
+        for(int j=0;j<frames;j++) {
+            if(frame[j] == pages[i]) {
+                counter++;
+                time[j] = counter;
+                found = 1;
+                break;
+            }
+        }
+
+        if(!found) {
+            int pos = findLRU(time, frames);
+            frame[pos] = pages[i];
+            counter++;
+            time[pos] = counter;
+            faults++;
+        }
+    }
+
+    printf("LRU Page Faults: %d\n", faults);
+}
+
+(iii) Optimal
+
+#include <stdio.h>
+
+int main() {
+    int pages[] = {7,0,1,2,0,3,0,4};
+    int n = 8, frames = 3;
+    int frame[3], faults = 0;
+
+    for(int i=0;i<frames;i++) frame[i] = -1;
+
+    for(int i=0;i<n;i++) {
+        int found = 0;
+        for(int j=0;j<frames;j++)
+            if(frame[j] == pages[i])
+                found = 1;
+
+        if(!found) {
+            int pos = -1, farthest = i;
+            for(int j=0;j<frames;j++) {
+                int k;
+                for(k=i+1;k<n;k++)
+                    if(frame[j] == pages[k])
+                        break;
+
+                if(k > farthest) {
+                    farthest = k;
+                    pos = j;
+                }
+            }
+
+            if(pos == -1) pos = 0;
+            frame[pos] = pages[i];
+            faults++;
+        }
+    }
+
+    printf("Optimal Page Faults: %d\n", faults);
+}
+
+12. Disk Scheduling Algorithms
+
+(i) FCFS
+
+#include <stdio.h>
+
+int main() {
+    int req[] = {98,183,37,122,14,124,65,67};
+    int n = 8, head = 53, seek = 0;
+
+    for(int i=0;i<n;i++) {
+        seek += abs(req[i] - head);
+        head = req[i];
+    }
+
+    printf("FCFS Seek Time: %d\n", seek);
+}
+
+(ii) SSTF
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    int req[] = {98,183,37,122,14,124,65,67};
+    int n = 8, head = 53, seek = 0;
+    int visited[8] = {0};
+
+    for(int i=0;i<n;i++) {
+        int min = 9999, index = -1;
+
+        for(int j=0;j<n;j++) {
+            if(!visited[j] && abs(req[j] - head) < min) {
+                min = abs(req[j] - head);
+                index = j;
+            }
+        }
+
+        seek += min;
+        head = req[index];
+        visited[index] = 1;
+    }
+
+    printf("SSTF Seek Time: %d\n", seek);
+}
+
+(iii) SCAN & (iv) C-SCAN
+
+#include <stdio.h>
+#include <stdlib.h>
+
+void sort(int arr[], int n) {
+    for(int i=0;i<n;i++)
+        for(int j=i+1;j<n;j++)
+            if(arr[i] > arr[j]) {
+                int t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+            }
+}
+
+int main() {
+    int req[] = {98,183,37,122,14,124,65,67};
+    int n = 8, head = 53, seek = 0;
+
+    sort(req, n);
+
+    // SCAN
+    for(int i=0;i<n;i++) {
+        if(req[i] >= head) {
+            seek += abs(req[i] - head);
+            head = req[i];
+        }
+    }
+
+    printf("SCAN Seek Time: %d\n", seek);
+    return 0;
+}
